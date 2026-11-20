@@ -1,75 +1,137 @@
-# CoreWatch 3.0.0
+# CoreWatch
 
-Windows 11 x64 单文件桌面资源看板：CPU、内存、磁盘读写、网络和 GPU 使用率，五个猫娘场景、自动贴边、可配置快捷工具。
+让桌面上的资源数据，配上一点生动的日常。
 
-3.0.0 按用户要求更新版本号并重新构建，功能沿用已确认的 2.23.0 基线。开发主目录为 **`D:\codex\CoreWatch`**，后续开发交给 [开发者](codex://threads/01a1f81e-314e-71f1-abb8-d9244d1b7382)。先读 `AGENTS.md` 和 `HANDOFF.md`，以当前源码为准。
+CoreWatch 是面向 **Windows 11 x64** 的单文件桌面资源看板，将 CPU、内存、磁盘、网络和 GPU 使用率集中呈现，搭配五个猫娘动画场景与可自定义的快捷工具。支持窗口置顶、背景透明度调节和自动贴边收起。
 
-## 快速开始
+**当前版本：3.0.0** · C# / WinForms · .NET Framework 4.x · 单 EXE 交付
 
-需要 Windows 11 x64、PowerShell 5.1 或 7，以及系统 .NET Framework 4.x 编译器 `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`。不依赖 dotnet SDK、NuGet、Node.js、Python 或联网；源码兼容系统旧 C# 编译器。
+## 产品展示
+
+### 五个动画场景
+
+海滩休憩、雪地玩雪、花园追蝶、池塘垂钓、星空观星，可以在设置中随时切换。点击截图可查看原图。
+
+| 海滩 · Beach | 雪地 · Snow | 花园 · Garden |
+| --- | --- | --- |
+| [![海滩场景：沙滩、躺椅与资源监控面板](docs/screenshots/scene-beach.png)](docs/screenshots/scene-beach.png) | [![雪地场景：滚雪球与资源监控面板](docs/screenshots/scene-snow.png)](docs/screenshots/scene-snow.png) | [![花园场景：花草、蝴蝶与资源监控面板](docs/screenshots/scene-garden.png)](docs/screenshots/scene-garden.png) |
+
+| 池塘 · Pond | 星空 · Terrace |
+| --- | --- |
+| [![池塘场景：湖畔垂钓与资源监控面板](docs/screenshots/scene-pond.png)](docs/screenshots/scene-pond.png) | [![星空场景：望远镜、夜空与资源监控面板](docs/screenshots/scene-starry-sky.png)](docs/screenshots/scene-starry-sky.png) |
+
+> 截图展示的是用户自定义配置，包含额外的工具、图标和字体。程序默认快捷工具为 PowerShell、WSL、计算器和资源管理器；默认面板字体为微软雅黑 UI 加粗。
+
+### 设置界面
+
+场景与窗口行为、快捷工具、面板文字均可独立调整。设置窗口还提供「配置文件」页，用于查看并打开实际配置目录。
+
+| 常规设置 | 快捷工具 | 面板文字 |
+| --- | --- | --- |
+| [![常规设置：场景、刷新间隔、透明度、置顶与自动贴边](docs/screenshots/settings-general.png)](docs/screenshots/settings-general.png) | [![快捷工具设置：工具排序、目标类型与自定义图标](docs/screenshots/settings-quick-tools.png)](docs/screenshots/settings-quick-tools.png) | [![面板文字设置：字体、字号与加粗](docs/screenshots/settings-panel-text.png)](docs/screenshots/settings-panel-text.png) |
+
+## 主要功能
+
+| 功能 | 说明 |
+| --- | --- |
+| 资源监控 | CPU 使用率、内存占用、磁盘读写速度、网络下载/上传速度、GPU 使用率 |
+| 五个场景 | 海滩、雪地、花园、池塘、星空，各有循环人物动作与互动 |
+| 自动贴边 | 靠边后鼠标移出立即收起为 3 像素窄条，鼠标移入展开 |
+| 窗口外观 | 支持置顶、0～100% 背景透明度，以及独立的面板字体、字号和加粗设置 |
+| 快捷工具 | 每排四个，最多十二个；支持排序、清空、文件夹、网页、系统工具和 EXE |
+| 图标定制 | 十个内置图标，也可选择自己的 PNG / ICO；保存后不依赖原图位置 |
+| 托盘管理 | 从系统托盘打开设置、隐藏/显示面板或退出程序 |
+| 单文件交付 | 场景和内置图标全部嵌入 EXE，无额外 DLL；不写监控日志或历史数据 |
+
+默认每秒采样，也可调整为 2 / 3 / 5 秒。面板隐藏后继续更新资源数据，动画暂停，展开后接续播放。
+
+## 开始使用
+
+### 直接运行
+
+已有构建好的 `CoreWatch.exe` 时，双击即可运行。运行环境为 Windows 11 x64 和系统 .NET Framework 4.x，无需另外安装 .NET SDK、NuGet 或其他第三方运行时。
+
+1. 拖动面板普通区域，将它放到合适的位置。
+2. 在系统托盘右键 CoreWatch 图标，选择「设置」。
+3. 在「常规设置」中选择场景、刷新间隔、背景透明度、窗口置顶和自动贴边。
+4. 在「快捷工具」中编辑工具，在「面板文字」中调整字体，点击「保存」统一生效。
+
+所有设置页均先编辑草稿；取消或关闭设置窗口会放弃本次修改。设置窗口打开时暂停自动收起。面板右键不打开设置；已有实例运行时，可从系统托盘显示面板。
+
+背景透明度 **0% 表示背景不透明，100% 表示背景完全透明**。面板基准字号支持 8～10.5pt，步长 0.5pt；调整面板字体不会改变设置窗口字体。
+
+更多操作见 [使用说明](使用说明.md)。
+
+### 从源码构建
+
+仓库保存源码、运行素材和文档；`outputs/` 中的 EXE 与源码 ZIP 不纳入 Git。构建需要 Windows 11 x64、PowerShell 5.1 或 7，以及系统自带的 64 位 .NET Framework C# 编译器：
+
+```text
+%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+```
 
 ```powershell
-Set-Location 'D:\codex\CoreWatch'
+git clone https://gitee.com/xiaohu_online/core-watch.git
+Set-Location core-watch
 .\build.ps1
-# 按改动选择套件，不默认全量运行：
-.\test.ps1 -Name QuickToolConfigurationTests
+.\outputs\CoreWatch.exe
+```
+
+构建输出为 `outputs\CoreWatch.exe`。项目不依赖 dotnet SDK、NuGet、Node.js 或 Python，构建无需联网。再次构建前，请先退出从该输出路径运行的程序。
+
+生成源码包：
+
+```powershell
 .\package.ps1
 ```
 
-源码包解压到其他位置后，直接在包含本 README 的根目录执行脚本即可。再次构建前应退出本输出路径下正在运行的程序。
+当前输出为 `outputs\CoreWatch-source-3.0.0.zip`。源码包使用允许清单收录文件，排除归档、临时文件、旧程序和个人设置；解压后在工程根目录执行相同脚本即可构建。
 
-## 当前目录
+## 配置与迁移
+
+| 内容 | 位置与行为 |
+| --- | --- |
+| 用户设置 | `%LOCALAPPDATA%\CoreWatch\settings.json` |
+| 自定义图标 | `%LOCALAPPDATA%\CoreWatch\icons`，随配置一起迁移 |
+| PowerShell 工具工作目录 | `%USERPROFILE%\CoreWatch`，点击工具时按需创建 |
+| WSL 工具工作目录 | 默认 Linux 发行版的用户主目录，需要本机已配置 WSL |
+
+设置保存在用户目录，EXE 可放在其他位置。迁移自己的快捷工具时，请同时复制 `settings.json` 和同目录 `icons`；分享 EXE 或源码包不会携带个人设置。
+
+## 开发与验证
+
+项目沿用 `DesktopMonitor` 命名空间，使用系统旧版 C# 编译器。参与开发前请阅读 [开发约定](AGENTS.md) 和 [开发交接](HANDOFF.md)，按改动选择相关测试，不默认执行全量检查。
+
+```powershell
+# 示例：只运行与设置相关的套件
+.\test.ps1 -Name UnifiedSettingsTests,SettingsPersistenceTests
+```
+
+| 套件 | 覆盖范围 |
+| --- | --- |
+| QuickToolConfigurationTests | 工具配置、图标、迁移及选择区布局 |
+| UnifiedSettingsTests | 四个设置页、保存/取消、独立面板字体和托盘入口 |
+| SettingsPersistenceTests | JSON、字体、非法值回退和位置恢复 |
+| BeachAnimationTests | 海滩、雪地、花园时间线和运行状态 |
+| QuietScenesTests | 池塘、星空时间线及隐藏采样 |
+| EdgeAutoHideTests | 贴边状态和位置恢复 |
+
+测试使用 `work\tests` 中的隔离配置，不读写真实用户设置。3.0.0 仅更新版本声明，已检查构建、EXE 版本、21 项内嵌资源和源码包内容，未重跑功能测试。此前 2.23.0 的 160 项工具配置及统一设置检查为历史结果，详见 [2.23.0 发布说明](docs/RELEASE-2.23.0.md)。
+
+### 工程目录
 
 | 路径 | 用途 |
 | --- | --- |
-| `src/` | 当前 C# 实现，架构说明见 HANDOFF.md |
-| `assets/` | 当前必需 21 项资源：程序图标、五套场景背景/动作图、十张工具 PNG |
-| `tests/` | 六个可单独运行的 C# 检查入口 |
-| `tools/project.ps1` | 系统编译参数及显式资源清单，构建和测试共用 |
-| `app.manifest` | 系统兼容、权限与 DPI 声明 |
-| `build.ps1` | 生成 `outputs\CoreWatch.exe` |
-| `test.ps1` | 编译和运行指定套件，临时文件只放 `work\tests` |
-| `package.ps1` | 生成 `outputs\CoreWatch-source-3.0.0.zip` |
-| `AGENTS.md` | 必须遵循的开发与验证约定 |
-| `HANDOFF.md` | 当前功能、设计决策、兼容规则、交接事项 |
-| `使用说明.md` | 面向使用者的操作说明 |
-| `docs/ICONS.md` | 当前十个图标及配置/资源标识 |
-| `docs/RELEASE-3.0.0.md` | 当前版本变更和实际验证 |
-| `docs/RELEASE-2.23.0.md` | 已确认基线的变更和历史验证 |
-| `docs/BASELINE-2.23.0.json` | 已确认版本代码、素材、构建脚本和 EXE 的 SHA256 基线 |
-| `outputs/` | 只保留当前 EXE 和源码包 |
-| `work/` | 当前为空，供后续局部检查使用 |
-| `archive/` | 本地历史资料，详见其 README；不参与构建或源码打包 |
+| `src/` | 当前 C# / WinForms 实现 |
+| `assets/` | 21 项运行资源：程序图标、五套场景、十张工具图标 |
+| `tests/` | 六个可单独运行的测试入口 |
+| `tools/project.ps1` | 共用编译参数与显式资源清单 |
+| `docs/screenshots/` | README 产品展示原图，仅供文档引用，不嵌入 EXE |
+| `docs/` | 图标清单、发布说明和历史基线 |
+| `outputs/` | 本地 EXE 与源码包，不纳入 Git |
+| `work/` | 本地临时验证，不纳入 Git |
+| `archive/` | 本地历史资料，不参与构建或源码打包，不纳入 Git |
 
-资源内嵌 EXE，不需要桌面原图目录。源码包排除归档、临时文件、旧程序和个人设置。
+## 版本说明
 
-## 验证范围
-
-```powershell
-.\test.ps1 -Name UnifiedSettingsTests,SettingsPersistenceTests
-# 只有明确需要完整回归时才使用：
-.\test.ps1 -All
-```
-
-| 套件 | 覆盖 | 最近记录断言数 |
-| --- | --- | ---: |
-| QuickToolConfigurationTests | 工具配置、图标资源/缓存/迁移、2×5 选择网格、设置布局 | 135 |
-| UnifiedSettingsTests | 四个设置页、保存/取消、独立面板字体与托盘入口 | 25 |
-| SettingsPersistenceTests | JSON、字体、非法值回退、位置恢复 | 28 |
-| BeachAnimationTests | 海滩/雪地/花园时间线、布局与运行状态 | 86 |
-| QuietScenesTests | 池塘/星空时间线、绘制和隐藏采样 | 25 |
-| EdgeAutoHideTests | 贴边状态与恢复位置 | 23 |
-
-3.0.0 仅更新版本声明，验证范围为构建、EXE 版本/内嵌资源及源码包内容检查，未重跑功能测试。2.23.0 实际运行了工具配置 135 项、统一设置 25 项，共 160 项；其余为此前相关版本的记录，不代表 3.0.0 重新运行。
-
-## 用户文件与运行
-
-- 配置：`%LOCALAPPDATA%\CoreWatch\settings.json`；本机为 `C:\Users\zuoch\AppData\Local\CoreWatch\settings.json`。
-- 自定义图标：配置目录的 `icons`，使用托管 PNG 和相对路径。
-- PowerShell 工作目录：`%USERPROFILE%\CoreWatch`，仅点击工具时按需创建，**不是源码目录**。
-- 不写监控日志或历史数据；不在监控采样、动画帧中保存设置。
-- 默认每秒采样，隐藏后继续采样、暂停动画。托盘统一管理设置、隐藏/显示和退出。
-- 主面板字体独立配置，默认微软雅黑 UI 加粗；设置窗口保持 Noto Sans SC。
-- 当前 EXE 和源码包均在本项目 outputs。旧会话输出目录只作为先前下载/启动入口，不是开发目录。
-
-分享源码不带个人配置。迁移自己的快捷工具时另行复制 `settings.json` 和同目录 `icons`。
+3.0.0 基于已确认的 2.23.0 功能发布，更新程序集版本和文件版本为 `3.0.0.0`。详见 [3.0.0 发布说明](docs/RELEASE-3.0.0.md)；内置工具图标及兼容映射见 [图标说明](docs/ICONS.md)。
