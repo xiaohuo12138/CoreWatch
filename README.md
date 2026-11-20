@@ -135,3 +135,9 @@ Set-Location core-watch
 ## 版本说明
 
 3.0.0 基于已确认的 2.23.0 功能发布，更新程序集版本和文件版本为 `3.0.0.0`。详见 [3.0.0 发布说明](docs/RELEASE-3.0.0.md)；内置工具图标及兼容映射见 [图标说明](docs/ICONS.md)。
+
+## 赞赏支持
+
+如果 CoreWatch 对你有帮助，欢迎自愿扫码打赏，支持后续开发与维护。感谢你的支持！
+
+![微信赞赏码](docs/images/donation-qr.png)
