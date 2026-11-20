@@ -1,0 +1,257 @@
+{
+  "Date": "2026-11-20",
+  "Version": "2.23.0",
+  "ExecutableSHA256": "5B3FC9A7ADC67CC9C1856D68201F36BB3E9D6DF221472731811931B574F89190",
+  "Files": [
+    {
+      "Path": "src/AssemblyInfo.cs",
+      "Bytes": 282,
+      "SHA256": "819CF01D2455A752635AA8BFB2AA4AA71664E90B7DEA00CD381B93015F4AE0B4"
+    },
+    {
+      "Path": "src/BeachCatgirlAnimation.cs",
+      "Bytes": 11765,
+      "SHA256": "4256A9C1302DAF787BB41BFB4F80BD5F519775FCCE7E840235BA36153A2140D3"
+    },
+    {
+      "Path": "src/BuiltInIconPicker.cs",
+      "Bytes": 9290,
+      "SHA256": "85DDEB1FDC5365D6B8BC2D89DB2AD323A6ECA9C99ABE4BA48DCDA65F7916B12C"
+    },
+    {
+      "Path": "src/EdgeAutoHide.cs",
+      "Bytes": 10651,
+      "SHA256": "EBAC849B84B631468E3301200A50292689741229C53B8F7F160D9BA7F6C59833"
+    },
+    {
+      "Path": "src/LayeredSurface.cs",
+      "Bytes": 3416,
+      "SHA256": "DA68D8F8B8775A810414EDC71307A668514A5408B2F30CA2FC161D36A79DFF73"
+    },
+    {
+      "Path": "src/Overlay.cs",
+      "Bytes": 34214,
+      "SHA256": "E8F4D90147169E4DEA9CCD7EAC7219589CBBDACD00922342D2CF8003093C2AF6"
+    },
+    {
+      "Path": "src/PanelTextStyle.cs",
+      "Bytes": 3122,
+      "SHA256": "2702AF0269604156FF5A08C4EF2D11846D7B73EA1F73DC0E744AD5506F7C633B"
+    },
+    {
+      "Path": "src/Program.cs",
+      "Bytes": 888,
+      "SHA256": "0FC2B9E01BD4D139C6653A909A4BE46820ED0D2931D87982252238FAB2BEAF58"
+    },
+    {
+      "Path": "src/QuickToolBar.cs",
+      "Bytes": 13258,
+      "SHA256": "5F4FB642F1624BC32F66F7E53EED47327337BE94283103048792542A029B5647"
+    },
+    {
+      "Path": "src/QuickToolDefinition.cs",
+      "Bytes": 8201,
+      "SHA256": "B8DF882845B21C0435BBBF3DAC7CF7037F9D18E0E3FC28F5A4C6FC2E1A3B58AB"
+    },
+    {
+      "Path": "src/QuickToolEditorForm.cs",
+      "Bytes": 42931,
+      "SHA256": "DE2CB29CCEFAE11DC6FFDEFADFA13BF27ED7D6285C4FE85B0F47BFF558A2F9C0"
+    },
+    {
+      "Path": "src/QuickToolLauncher.cs",
+      "Bytes": 7323,
+      "SHA256": "E6C0A2AF2FFB3AC5DB357EA9139288971B484609265CB1E6EEAA5DC8B9572A93"
+    },
+    {
+      "Path": "src/QuietCatgirlAnimation.cs",
+      "Bytes": 13009,
+      "SHA256": "84AA8F1CD2CC7E7BA54CD6DEB8C35BF595BA2BF6F113C1B5A0E599FA1FAE7201"
+    },
+    {
+      "Path": "src/SceneCatalog.cs",
+      "Bytes": 2408,
+      "SHA256": "7F3D712A86C411A9718E99EB93773557EDBC059949091F5D492EE7201F218CB4"
+    },
+    {
+      "Path": "src/SeasonalCatgirlAnimation.cs",
+      "Bytes": 13851,
+      "SHA256": "C9F082BC95BFA09E801F22DEDCE34478F40D23A50A87AB68B82F04D2B62AF6C2"
+    },
+    {
+      "Path": "src/Sensors.cs",
+      "Bytes": 12543,
+      "SHA256": "E26FAE415E30DEAA9384173740AC985E2A01788F1EF00748F416A0369D17C017"
+    },
+    {
+      "Path": "src/SettingsStore.cs",
+      "Bytes": 7061,
+      "SHA256": "A000247D7CCE73703F766A144039B9AF6DBCB6E786408EE7A8AF4AE10F025C91"
+    },
+    {
+      "Path": "src/ToolIconStore.cs",
+      "Bytes": 7126,
+      "SHA256": "823709791F0B7CD2A94B5FF7C15D2FB8400A44D066AA0F72753BD0870F94055A"
+    },
+    {
+      "Path": "tests/BeachAnimationTests.cs",
+      "Bytes": 14143,
+      "SHA256": "4E9E31D5135F07694725D1D78FE4B64D734FF7B45A74D47CE3FB901E0F0453E5"
+    },
+    {
+      "Path": "tests/EdgeAutoHideTests.cs",
+      "Bytes": 3936,
+      "SHA256": "5C1AC1119630F9D5C2E83C794AA1C054172E92D51A14D2AD84A3DB50B28CA384"
+    },
+    {
+      "Path": "tests/QuickToolConfigurationTests.cs",
+      "Bytes": 26965,
+      "SHA256": "985FAB4B263DEAB0D99B868A4CA1630B96FB71D7220AAE76C29B23E3D22A5413"
+    },
+    {
+      "Path": "tests/QuietScenesTests.cs",
+      "Bytes": 8108,
+      "SHA256": "A350DE0F18C5C207BFEFF3239076094D6DFA963FD5C5659E0E97B07A3BEAF8BD"
+    },
+    {
+      "Path": "tests/SettingsPersistenceTests.cs",
+      "Bytes": 8896,
+      "SHA256": "0CC5C9D8FE27C416C60963242FEA375D66FFF73FC27A8A42CD828F1DF4131447"
+    },
+    {
+      "Path": "tests/UnifiedSettingsTests.cs",
+      "Bytes": 9354,
+      "SHA256": "08075F2692B13C07C85B82B5A68BC6F666F0DB1BC80CD6886F99FF7DA4AEE020"
+    },
+    {
+      "Path": "assets/beach-background.png",
+      "Bytes": 158567,
+      "SHA256": "C3A31A5A5546C98E94C69D178F7E7E73321E6FF98B373C4901D73B01EAEE8585"
+    },
+    {
+      "Path": "assets/beach-catgirl.png",
+      "Bytes": 428129,
+      "SHA256": "B0C28FF766956752F37A4E0CD0A84DB818186EAD85058BF0AAC166FD3A7FCF00"
+    },
+    {
+      "Path": "assets/garden-background.png",
+      "Bytes": 258196,
+      "SHA256": "1283576E440B4383A8028C949FFE71A4843E9F449B42A6C7C0E2782A1EE7FA55"
+    },
+    {
+      "Path": "assets/garden-catgirl.png",
+      "Bytes": 396269,
+      "SHA256": "BA527AB100ED9F1C62F68F08B4ADF877610DFFCD0BDBB4C5347BC1F673A899D9"
+    },
+    {
+      "Path": "assets/mascot.ico",
+      "Bytes": 163152,
+      "SHA256": "02DD3B85E223A29624A54768C78F28AE8CE97DCDE6F07E15EAEF93021A7768E2"
+    },
+    {
+      "Path": "assets/pond-background.png",
+      "Bytes": 302117,
+      "SHA256": "1879957CCAB632B1B839D2FA7D4FEF1267717F37C9FF38EE32D5AED87DADF711"
+    },
+    {
+      "Path": "assets/pond-catgirl.png",
+      "Bytes": 385097,
+      "SHA256": "CE2C03B6D7146ADA04218FAC79DAB3EEAFA190CA45EDD527E742A0D844574B6A"
+    },
+    {
+      "Path": "assets/snow-background.png",
+      "Bytes": 188826,
+      "SHA256": "BC29B55F342303DDC260986903F2C3D0809B04235F302147DDBDB61269FF26EB"
+    },
+    {
+      "Path": "assets/snow-catgirl.png",
+      "Bytes": 397711,
+      "SHA256": "0EFEAC04668721D65D208B95EE5FA49D3EED42BB23D37418E594DD6347462415"
+    },
+    {
+      "Path": "assets/terrace-background.png",
+      "Bytes": 215064,
+      "SHA256": "14EE6A3603577FAFCC259012CA79A0E1DABCC673C5084D525AF1C03BBB550780"
+    },
+    {
+      "Path": "assets/terrace-catgirl.png",
+      "Bytes": 385301,
+      "SHA256": "DE7820242DCD204EA6BE2EC4D7B1F0C0AFB9B79DA9C3958DE35E77AF9D82D886"
+    },
+    {
+      "Path": "assets/tool-icons/browser.png",
+      "Bytes": 91069,
+      "SHA256": "E09986969F7004A47A9FAC83F1C309B911693B4B1188BAE18FFF69AC701BB2D9"
+    },
+    {
+      "Path": "assets/tool-icons/calculator.png",
+      "Bytes": 67206,
+      "SHA256": "916975432A064AB165712708FA99B3ADE14F4A231544A8B93708D39BB583143C"
+    },
+    {
+      "Path": "assets/tool-icons/explorer.png",
+      "Bytes": 74297,
+      "SHA256": "3742FB52E8C807C94CFAF98DDBF2F9E3CB51DC4810FDCF7B86709C2A7887D8F2"
+    },
+    {
+      "Path": "assets/tool-icons/folder.png",
+      "Bytes": 74608,
+      "SHA256": "CAEBAAE9345D05CAF2493ADFCB34E5B36B036E9285DD2C81A3DEE0E446E36144"
+    },
+    {
+      "Path": "assets/tool-icons/notepad.png",
+      "Bytes": 76962,
+      "SHA256": "5556C3CFB37A4E7926BC32B40D2A8948563D3107ACE8222BF73557ABD5E99AAF"
+    },
+    {
+      "Path": "assets/tool-icons/powershell.png",
+      "Bytes": 77336,
+      "SHA256": "8A92704D78A9547C3C9049C6F421C7C487140FBD642A2CD941EDA37E834FA214"
+    },
+    {
+      "Path": "assets/tool-icons/settings.png",
+      "Bytes": 84056,
+      "SHA256": "C00216D46608E37F3CF06A978E18CEDDB4CE8BE6083EB34DE9DDABE6B25616C8"
+    },
+    {
+      "Path": "assets/tool-icons/shortcut.png",
+      "Bytes": 80058,
+      "SHA256": "A014FB49EF03D69E16DBF7A2C76C79ED743D049E80B938E5297981BB8B3E3ED5"
+    },
+    {
+      "Path": "assets/tool-icons/task-manager.png",
+      "Bytes": 66963,
+      "SHA256": "C1B9CC3F1F4A48EE870E3DACCA11B4CF5389441F728C799C7B1B8D94291136BA"
+    },
+    {
+      "Path": "assets/tool-icons/wsl.png",
+      "Bytes": 82614,
+      "SHA256": "7A8D73B2705D8B4FB48EF37C927C151C5A0538007FC3B55F3187C266A9096DE9"
+    },
+    {
+      "Path": "tools/project.ps1",
+      "Bytes": 3289,
+      "SHA256": "1BF16CAE72F28BF9CA1045CE3ED8F16466ACE6C8D917BBB826F963D340D50FF7"
+    },
+    {
+      "Path": "app.manifest",
+      "Bytes": 772,
+      "SHA256": "0A16BF3901D283B50A837892DDF492BE5421FE4F58735C95BCF8E026DF4E6861"
+    },
+    {
+      "Path": "build.ps1",
+      "Bytes": 444,
+      "SHA256": "D5CCF8545CA3FDB1CE279906E98D01CA5591F2D1B7FC20D88304E43C3E3B6E22"
+    },
+    {
+      "Path": "test.ps1",
+      "Bytes": 1135,
+      "SHA256": "969B07519A665DB9DF4A3AB3FB5392F31F7365D5FB8DFD278697324EC8F9ED52"
+    },
+    {
+      "Path": "package.ps1",
+      "Bytes": 1940,
+      "SHA256": "C8F6241BCC7FF83A685A6FE15BE9D015B96235425E0AACC99D1A9033C47CA9B1"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# 生成物与历史资料不属于当前源码。
+/outputs/
+/work/
+/archive/
+*.user
+*.suo
