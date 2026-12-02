@@ -26,6 +26,11 @@ namespace DesktopMonitor
         private readonly ContextMenuStrip menu = new ContextMenuStrip();
         private readonly NotifyIcon tray;
         private readonly EdgeAutoHide edgeAutoHide;
+        // 灵动岛拥有独立的展示状态；经典贴边偏好不随模式切换丢失。
+        private readonly DynamicIsland island;
+        private bool autoHideEnabled;
+        private bool islandHovered;
+        private int pressedIslandAction = -1;
         private ISceneAnimation sceneAnimation;
         private SceneKind currentScene = SceneKind.Beach;
         /// <summary>面板四个文字区域的字体，只在用户改变面板文字设置时重建。</summary>
@@ -97,6 +102,18 @@ namespace DesktopMonitor
             };
             tray.DoubleClick += delegate { ToggleVisibility(); };
             edgeAutoHide = new EdgeAutoHide(this, menu);
+            island = new DynamicIsland(this, displayScale);
+            island.Changed += delegate
+            {
+                UpdateAnimationState();
+                PresentIslandFrame();
+            };
+            menu.Opening += delegate { island.InteractionSuspended = true; };
+            menu.Closed += delegate
+            {
+                island.InteractionSuspended = quickToolEditor != null;
+                island.EvaluatePointer(Cursor.Position);
+            };
             edgeAutoHide.StateChanged += delegate
             {
                 clockText = FormatClock(DateTime.Now);
@@ -118,6 +135,11 @@ namespace DesktopMonitor
             clockTimer.Tick += delegate
             {
                 clockText = FormatClock(DateTime.Now);
+                island.RefreshPlacement();
+                if (!menu.Visible && quickToolEditor == null)
+                {
+                    island.EvaluatePointer(Cursor.Position);
+                }
                 RenderSurface();
             };
             animationTimer.Interval = 40;
@@ -135,7 +157,7 @@ namespace DesktopMonitor
             ApplyPreferences(settingsStore.Load());
         }
 
-        /// <summary>恢复菜单与实际属性；显示器变化时将窗口约束到当前工作区内。</summary>
+        /// <summary>统一恢复内容、显示模式和窗口行为；灵动岛与经典贴边互斥但保留各自位置语义。</summary>
         private void ApplyPreferences(UserPreferences preferences)
         {
             applyingPreferences = true;
@@ -146,16 +168,27 @@ namespace DesktopMonitor
                 backgroundTransparency = preferences.TransparencyPercent;
                 refreshTimer.Interval = preferences.RefreshSeconds * 1000;
                 quickToolBar.SetTools(preferences.QuickTools);
-                ClientSize = new Size((int)(300 * displayScale), (int)(quickToolBar.PanelHeight * displayScale));
+                Size panelSize = new Size((int)(300 * displayScale), (int)(quickToolBar.PanelHeight * displayScale));
+                Rectangle classicBounds = island.Enabled ? island.ClassicBounds : new Rectangle(Location, panelSize);
+                classicBounds.Size = panelSize;
                 if (preferences.WindowX.HasValue && preferences.WindowY.HasValue)
                 {
-                    Rectangle desired = new Rectangle(preferences.WindowX.Value, preferences.WindowY.Value, Width, Height);
+                    Rectangle desired = new Rectangle(preferences.WindowX.Value, preferences.WindowY.Value, panelSize.Width, panelSize.Height);
                     Rectangle area = Screen.FromRectangle(desired).WorkingArea;
-                    Location = new Point(Math.Max(area.Left, Math.Min(desired.Left, area.Right - Width)),
-                        Math.Max(area.Top, Math.Min(desired.Top, area.Bottom - Height)));
+                    classicBounds.Location = new Point(Math.Max(area.Left, Math.Min(desired.Left, area.Right - panelSize.Width)),
+                        Math.Max(area.Top, Math.Min(desired.Top, area.Bottom - panelSize.Height)));
+                }
+                // 先解除经典贴边，避免其窄条恢复逻辑覆盖灵动岛的动画矩形。
+                edgeAutoHide.Enabled = false;
+                island.Configure(preferences.DynamicIsland, classicBounds);
+                if (!preferences.DynamicIsland)
+                {
+                    Bounds = classicBounds;
                 }
                 SelectScene((SceneKind)Enum.Parse(typeof(SceneKind), preferences.Scene));
-                edgeAutoHide.Enabled = preferences.AutoHide;
+                autoHideEnabled = preferences.AutoHide;
+                edgeAutoHide.Enabled = preferences.AutoHide && !preferences.DynamicIsland;
+                UpdateAnimationState();
             }
             finally
             {
@@ -205,16 +238,18 @@ namespace DesktopMonitor
             settingsSaveFailed = !saved;
         }
 
+        /// <summary>保存显示模式及经典位置，避免把缺口动画矩形或暂停的贴边状态写回用户偏好。</summary>
         private UserPreferences CapturePreferences()
         {
-            Rectangle bounds = edgeAutoHide.RestoredBounds;
+            Rectangle bounds = island.Enabled ? island.ClassicBounds : edgeAutoHide.RestoredBounds;
             return new UserPreferences
             {
                 Scene = currentScene.ToString(),
                 TransparencyPercent = backgroundTransparency,
                 RefreshSeconds = refreshTimer.Interval / 1000,
                 AlwaysOnTop = TopMost,
-                AutoHide = edgeAutoHide.Enabled,
+                AutoHide = autoHideEnabled,
+                DynamicIsland = island.Enabled,
                 WindowX = bounds.Left,
                 WindowY = bounds.Top,
                 PanelFontFamily = panelFontFamily,
@@ -237,6 +272,7 @@ namespace DesktopMonitor
             pressedQuickTool = -1;
             quickToolTip.SetToolTip(this, null);
             edgeAutoHide.InteractionSuspended = true;
+            island.InteractionSuspended = true;
             try
             {
                 using (QuickToolEditorForm editor = new QuickToolEditorForm(quickToolBar.CloneTools(),
@@ -253,6 +289,8 @@ namespace DesktopMonitor
                 if (!closing && !IsDisposed)
                 {
                     edgeAutoHide.InteractionSuspended = false;
+                    island.InteractionSuspended = menu.Visible;
+                    island.EvaluatePointer(Cursor.Position);
                     RenderSurface(true);
                     UpdateAnimationState();
                 }
@@ -286,8 +324,8 @@ namespace DesktopMonitor
             {
                 SettingsStore.Normalize(preferences);
                 preferences.QuickTools = ToolIconStore.Import(preferences.QuickTools, settingsStore.DirectoryPath);
-                Size size = new Size(Width, (int)(QuickToolBar.GetPanelHeight(preferences.QuickTools.Count) * displayScale));
-                Rectangle bounds = edgeAutoHide.GetResizedBounds(size);
+                Size size = new Size((int)(300 * displayScale), (int)(QuickToolBar.GetPanelHeight(preferences.QuickTools.Count) * displayScale));
+                Rectangle bounds = island.Enabled ? new Rectangle(island.ClassicBounds.Location, size) : edgeAutoHide.GetResizedBounds(size);
                 if (preferences.AutoHide)
                 {
                     Rectangle area = Screen.FromRectangle(bounds).WorkingArea;
@@ -307,7 +345,10 @@ namespace DesktopMonitor
                     hoveredQuickTool = -1;
                     pressedQuickTool = -1;
                     quickToolTip.SetToolTip(this, null);
-                    edgeAutoHide.ApplyResizedBounds(bounds);
+                    if (!island.Enabled)
+                    {
+                        edgeAutoHide.ApplyResizedBounds(bounds);
+                    }
                 }
                 finally
                 {
@@ -371,10 +412,24 @@ namespace DesktopMonitor
             {
                 return;
             }
-            PointF pointer = new PointF(arguments.X / displayScale, arguments.Y / displayScale);
+            PointF pointer = new PointF(arguments.X / InputScale, arguments.Y / InputScale);
             if (arguments.Button != MouseButtons.Left)
             {
                 return;
+            }
+            if (island.Enabled)
+            {
+                pressedIslandAction = HitIslandAction(pointer);
+                if (pressedIslandAction >= 0)
+                {
+                    Capture = true;
+                    return;
+                }
+                if (!island.CanInteract)
+                {
+                    return;
+                }
+                pointer = GetBodyPointer(pointer);
             }
             pressedQuickTool = edgeAutoHide.IsCollapsed ? -1 : quickToolBar.HitTest(pointer);
             if (pressedQuickTool >= 0)
@@ -382,6 +437,10 @@ namespace DesktopMonitor
                 hoveredQuickTool = pressedQuickTool;
                 Capture = true;
                 RenderSurface();
+                return;
+            }
+            if (island.Enabled)
+            {
                 return;
             }
             edgeAutoHide.BeginDrag();
@@ -398,8 +457,32 @@ namespace DesktopMonitor
         protected override void OnMouseUp(MouseEventArgs arguments)
         {
             base.OnMouseUp(arguments);
+            PointF pointer = new PointF(arguments.X / InputScale, arguments.Y / InputScale);
+            if (island.Enabled && pressedIslandAction >= 0)
+            {
+                int action = pressedIslandAction;
+                pressedIslandAction = -1;
+                Capture = false;
+                if (arguments.Button == MouseButtons.Left && action == HitIslandAction(pointer))
+                {
+                    if (action == 0)
+                    {
+                        island.SetExpanded(!island.Expanded);
+                    }
+                    else if (action == 1)
+                    {
+                        island.TogglePinned();
+                    }
+                    else if (action == 2)
+                    {
+                        island.SetExpanded(false);
+                    }
+                }
+                island.EvaluatePointer(Cursor.Position);
+                return;
+            }
             int pressed = pressedQuickTool;
-            int released = quickToolBar.HitTest(new PointF(arguments.X / displayScale, arguments.Y / displayScale));
+            int released = island.Enabled && !island.CanInteract ? -1 : quickToolBar.HitTest(GetBodyPointer(pointer));
             pressedQuickTool = -1;
             if (pressed >= 0)
             {
@@ -409,15 +492,21 @@ namespace DesktopMonitor
                 {
                     OpenQuickTool(pressed);
                 }
+                island.EvaluatePointer(Cursor.Position);
             }
         }
 
         protected override void OnMouseMove(MouseEventArgs arguments)
         {
             base.OnMouseMove(arguments);
-            PointF pointer = new PointF(arguments.X / displayScale, arguments.Y / displayScale);
-            int hovered = edgeAutoHide.IsCollapsed ? -1 : quickToolBar.HitTest(pointer);
-            Cursor = hovered >= 0 ? Cursors.Hand : Cursors.Default;
+            PointF pointer = new PointF(arguments.X / InputScale, arguments.Y / InputScale);
+            int hovered = edgeAutoHide.IsCollapsed || (island.Enabled && !island.CanInteract) ? -1 : quickToolBar.HitTest(GetBodyPointer(pointer));
+            Cursor = hovered >= 0 || (island.Enabled && HitIslandAction(pointer) >= 0) ? Cursors.Hand : Cursors.Default;
+            if (island.Enabled && !islandHovered)
+            {
+                islandHovered = true;
+                PresentIslandFrame();
+            }
             if (hoveredQuickTool != hovered)
             {
                 hoveredQuickTool = hovered;
@@ -429,9 +518,44 @@ namespace DesktopMonitor
         protected override void OnMouseLeave(EventArgs arguments)
         {
             base.OnMouseLeave(arguments);
+            islandHovered = false;
+            if (island != null && island.Enabled)
+            {
+                island.EvaluatePointer(Cursor.Position);
+            }
             hoveredQuickTool = -1;
             quickToolTip.SetToolTip(this, null);
             RenderSurface();
+        }
+
+        /// <summary>灵动岛内容居中放置，工具命中还原为经典看板坐标；过渡期禁止点击工具。</summary>
+        private PointF GetBodyPointer(PointF pointer)
+        {
+            return island.Enabled ? new PointF(pointer.X - (Width / InputScale - 300) / 2,
+                pointer.Y - DynamicIsland.BodyTop) : pointer;
+        }
+
+        private float InputScale { get { return island.Enabled ? island.LayoutScale : displayScale; } }
+
+        /// <summary>时间缺口点击展开；展开后的左圆点固定、右箭头收起，内容区域不拖动顶部锚点。</summary>
+        private int HitIslandAction(PointF pointer)
+        {
+            if (!island.Expanded)
+            {
+                return 0;
+            }
+            if (pointer.Y <= 40)
+            {
+                if (island.CanInteract && pointer.X < 44)
+                {
+                    return 1;
+                }
+                if (pointer.X > Width / InputScale - 44)
+                {
+                    return 2;
+                }
+            }
+            return -1;
         }
 
         /// <summary>PowerShell 默认使用用户目录下的 CoreWatch 文件夹。</summary>
@@ -510,7 +634,10 @@ namespace DesktopMonitor
         protected override void OnSizeChanged(EventArgs arguments)
         {
             base.OnSizeChanged(arguments);
-            RenderSurface();
+            if (island == null || !island.Enabled)
+            {
+                RenderSurface();
+            }
         }
 
         private void ToggleVisibility()
@@ -585,6 +712,16 @@ namespace DesktopMonitor
             {
                 return;
             }
+            if (island.Enabled)
+            {
+                if (panelCache != null)
+                {
+                    panelCache.Dispose();
+                    panelCache = null;
+                }
+                PresentIslandFrame();
+                return;
+            }
             using (Bitmap surface = DrawSurface())
             {
                 if (panelCache != null)
@@ -607,7 +744,7 @@ namespace DesktopMonitor
         /// <summary>隐藏或贴边收起时停止动画，监控采样和时钟仍按各自间隔更新。</summary>
         private void UpdateAnimationState()
         {
-            if (ready && !closing && Visible && !edgeAutoHide.IsCollapsed)
+            if (ready && !closing && Visible && !edgeAutoHide.IsCollapsed && (!island.Enabled || island.CanInteract))
             {
                 animationTimer.Start();
                 animationClock.Start();
@@ -622,6 +759,11 @@ namespace DesktopMonitor
         /// <summary>复用静态监控面板缓存，独立绘制宽幅沙滩故事。</summary>
         private void PresentAnimationFrame()
         {
+            if (island.Enabled)
+            {
+                PresentIslandFrame();
+                return;
+            }
             if (!ready || closing || !Visible || edgeAutoHide.IsCollapsed || panelCache == null)
             {
                 return;
@@ -667,7 +809,57 @@ namespace DesktopMonitor
         /// <summary>小圆角面板的背景与文字独立合成，只在数据或时钟更新时重绘。</summary>
         internal Bitmap DrawSurface()
         {
-            Bitmap surface = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb);
+            if (!island.Enabled)
+            {
+                return DrawPanelSurface();
+            }
+            Bitmap body = null;
+            try
+            {
+                if (island.Progress > 0.65)
+                {
+                    if (panelCache == null)
+                    {
+                        panelCache = DrawPanelSurface();
+                    }
+                    body = (Bitmap)panelCache.Clone();
+                    using (Graphics graphics = Graphics.FromImage(body))
+                    {
+                        graphics.ScaleTransform(displayScale, displayScale);
+                        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                        DrawHeaderEffect(graphics, animationClock.Elapsed.TotalSeconds);
+                    }
+                }
+                return island.Draw(body, valueFont, labelFont, DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture), islandHovered);
+            }
+            finally
+            {
+                if (body != null)
+                {
+                    body.Dispose();
+                }
+            }
+        }
+
+        /// <summary>岛的形变和场景帧共用提交入口；未显示时不生成位图或写入窗口。</summary>
+        private void PresentIslandFrame()
+        {
+            if (!ready || closing || updatingQuickTools || !Visible || !IsHandleCreated || !island.Enabled)
+            {
+                return;
+            }
+            using (Bitmap surface = DrawSurface())
+            {
+                LayeredSurface.Present(this, surface);
+            }
+        }
+
+        /// <summary>经典内容采用固定逻辑尺寸缓存，避免灵动岛过渡尺寸裁掉工具或指标。</summary>
+        private Bitmap DrawPanelSurface()
+        {
+            int surfaceWidth = island.Enabled ? (int)(300 * displayScale) : Width;
+            int surfaceHeight = island.Enabled ? (int)(quickToolBar.PanelHeight * displayScale) : Height;
+            Bitmap surface = new Bitmap(surfaceWidth, surfaceHeight, PixelFormat.Format32bppPArgb);
             surface.SetResolution(96, 96);
             using (Graphics graphics = Graphics.FromImage(surface))
             {
@@ -778,6 +970,7 @@ namespace DesktopMonitor
         {
             SavePreferences();
             closing = true;
+            island.Dispose();
             edgeAutoHide.Dispose();
             refreshTimer.Stop();
             refreshTimer.Dispose();

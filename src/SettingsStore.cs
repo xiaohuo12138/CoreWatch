@@ -20,6 +20,8 @@ namespace DesktopMonitor
         public bool AlwaysOnTop { get; set; }
         /// <summary>是否允许靠边吸附并在鼠标移出后收起。</summary>
         public bool AutoHide { get; set; }
+        /// <summary>启用顶部灵动岛；默认关闭，旧配置继续使用经典看板。</summary>
+        public bool DynamicIsland { get; set; }
         /// <summary>展开窗口的屏幕像素坐标；空值使用默认右上角位置。</summary>
         public int? WindowX { get; set; }
         public int? WindowY { get; set; }

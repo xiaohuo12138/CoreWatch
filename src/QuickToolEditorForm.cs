@@ -39,6 +39,8 @@ namespace DesktopMonitor
         private readonly ComboBox refreshSetting = new ComboBox();
         private readonly ComboBox transparencySetting = new ComboBox();
         private readonly ComboBox sceneSetting = new ComboBox();
+        // 显示模式与其他常规设置共用草稿，保存成功后才切换窗口。
+        private readonly ComboBox displayModeSetting = new ComboBox();
         private readonly CheckBox topmostSetting = new CheckBox();
         private readonly CheckBox autoHideSetting = new CheckBox();
         private readonly ComboBox panelFontSetting = new ComboBox();
@@ -324,6 +326,9 @@ namespace DesktopMonitor
         {
             TableLayoutPanel table = CreateSettingsTable(page);
             sceneSetting.DropDownStyle = ComboBoxStyle.DropDownList;
+            displayModeSetting.DropDownStyle = ComboBoxStyle.DropDownList;
+            displayModeSetting.Items.AddRange(new object[] { "经典看板", "灵动岛" });
+            displayModeSetting.SelectedIndex = initialPreferences.DynamicIsland ? 1 : 0;
             foreach (SceneKind option in SceneCatalog.Kinds)
             {
                 sceneSetting.Items.Add(SceneCatalog.GetLabel(option));
@@ -347,6 +352,9 @@ namespace DesktopMonitor
             autoHideSetting.Text = "自动贴边";
             autoHideSetting.AutoSize = true;
             autoHideSetting.Checked = initialPreferences.AutoHide;
+            displayModeSetting.SelectedIndexChanged += delegate { UpdateDisplayModeControls(); };
+            UpdateDisplayModeControls();
+            AddSettingsRow(table, "显示模式", displayModeSetting);
             AddSettingsRow(table, "场景选择", sceneSetting);
             AddSettingsRow(table, "刷新间隔", refreshSetting);
             AddSettingsRow(table, "背景透明度", transparencySetting);
@@ -354,9 +362,17 @@ namespace DesktopMonitor
             AddSettingsRow(table, "", autoHideSetting);
             AddSettingsRow(table, "说明", new Label
             {
-                Text = "0% 为背景不透明，100% 为背景完全透明。\n监控在隐藏后继续刷新，动画暂停。\n点击保存后，所有选项统一生效。",
+                Text = "灵动岛点击展开，移出收起；左上圆点可固定展开，右上箭头收起。\n灵动岛采用黑色外壳；自动贴边、背景透明度仅用于经典看板。\n监控在隐藏后继续刷新，动画暂停。点击保存后统一生效。",
                 AutoSize = true
             });
+        }
+
+        /// <summary>禁用经典模式专属控件但保留草稿值，切回经典看板时不会丢失原偏好。</summary>
+        private void UpdateDisplayModeControls()
+        {
+            bool classicMode = displayModeSetting.SelectedIndex == 0;
+            autoHideSetting.Enabled = classicMode;
+            transparencySetting.Enabled = classicMode;
         }
 
         /// <summary>仅编辑悬浮面板的字体、基准字号和字重，设置窗口继续使用原 Noto Sans SC。</summary>
@@ -453,6 +469,7 @@ namespace DesktopMonitor
                 TransparencyPercent = Math.Max(0, transparencySetting.SelectedIndex) * 10,
                 AlwaysOnTop = topmostSetting.Checked,
                 AutoHide = autoHideSetting.Checked,
+                DynamicIsland = displayModeSetting.SelectedIndex == 1,
                 WindowX = initialPreferences.WindowX,
                 WindowY = initialPreferences.WindowY,
                 PanelFontFamily = panelFontSetting.SelectedItem.ToString(),

@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Selected')]
     [ValidateSet('QuietScenesTests', 'UnifiedSettingsTests', 'QuickToolConfigurationTests',
-        'SettingsPersistenceTests', 'BeachAnimationTests', 'EdgeAutoHideTests')]
+        'SettingsPersistenceTests', 'BeachAnimationTests', 'EdgeAutoHideTests', 'DynamicIslandTests')]
     [string[]]$Name,
     [Parameter(Mandatory = $true, ParameterSetName = 'All')]
     [switch]$All
@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools/project.ps1')
 if ($All) {
     $Name = @('QuietScenesTests', 'UnifiedSettingsTests', 'QuickToolConfigurationTests',
-        'SettingsPersistenceTests', 'BeachAnimationTests', 'EdgeAutoHideTests')
+        'SettingsPersistenceTests', 'BeachAnimationTests', 'EdgeAutoHideTests', 'DynamicIslandTests')
 }
 
 # 测试按 EXE 所在目录创建隔离配置，不能使用真实用户 AppData。
