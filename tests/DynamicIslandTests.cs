@@ -120,13 +120,44 @@ internal static class DynamicIslandTests
             Check(compact.Size == compactBounds.Size && compact.GetPixel(1, 1).A > 0 &&
                 compact.GetPixel(0, compact.Height - 1).A == 0 && compact.GetPixel(compact.Width / 2, compact.Height / 2).A > 0,
                 "缺口顶部平直填充，底角外透明、中心可见");
-            Check(compactBounds.Width <= Math.Ceiling(176 * island.LayoutScale) &&
-                compactBounds.Height <= Math.Ceiling(32 * island.LayoutScale), "默认收起态为紧凑的时间缺口");
+            Check(compactBounds.Width <= Math.Ceiling(144 * island.LayoutScale) &&
+                compactBounds.Height <= Math.Ceiling(26 * island.LayoutScale), "默认收起态缩小为 144×26 的时间缺口");
         }
+        Check(((Font)Field(window, "smallFont")).SizeInPoints < ((Font)Field(window, "valueFont")).SizeInPoints,
+            "时间文字复用较小的时钟字体，不缩小监控数值");
+        string configurationBeforeFeedback = File.ReadAllText(Path.Combine(root, "settings.json"));
+        island.SetHovered(true);
+        island.AdvanceFeedback(60);
+        Check(island.HoverProgress > 0 && island.HoverProgress < 1 && island.IsFeedbackAnimating,
+            "悬浮渐变连续推进而非瞬间变色");
+        Check(window.Bounds == compactBounds && !sceneTimer.Enabled && !island.IsAnimating,
+            "悬浮不移动窗口、不启动场景或展开计时器");
+        double hoverBeforeLeave = island.HoverProgress;
+        island.SetHovered(false);
+        Check(island.HoverProgress == hoverBeforeLeave, "悬浮中途离开从当前亮度淡出");
+        island.AdvanceFeedback(160);
+        Check(island.HoverProgress == 0 && !island.IsFeedbackAnimating, "离开后归位并停止反馈计时器");
+        island.SetHovered(true);
+        island.AdvanceFeedback(160);
+        Check(island.HoverProgress == 1 && !island.IsFeedbackAnimating, "静止悬浮不持续高频刷新");
+        island.SetPressed(true);
+        island.AdvanceFeedback(80);
+        Check(island.PressProgress == 1, "按下时产生轻微压缩反馈");
+        island.SetPressed(false);
+        island.AdvanceFeedback(80);
+        Check(island.PressProgress > 0 && island.PressProgress < 1, "松开按压后平滑回弹");
+        island.AdvanceFeedback(160);
+        Check(island.PressProgress == 0 && !island.IsFeedbackAnimating, "按压回弹结束后停止反馈计时器");
+        island.SetHovered(false);
+        island.AdvanceFeedback(160);
+        Check(File.ReadAllText(Path.Combine(root, "settings.json")) == configurationBeforeFeedback,
+            "悬浮和点击反馈不写入设置文件");
 
         island.InteractionSuspended = true;
         MouseEventArgs click = new MouseEventArgs(MouseButtons.Left, 1, window.Width / 2, window.Height / 2, 0);
         typeof(Overlay).GetMethod("OnMouseDown", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, new object[] { click });
+        island.AdvanceFeedback(80);
+        Check(island.PressProgress == 1 && window.Capture, "实际按下入口启动反馈并捕获鼠标");
         typeof(Overlay).GetMethod("OnMouseUp", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, new object[] { click });
         Check(island.Expanded && !window.Capture, "实际时间缺口点击入口展开且释放鼠标捕获");
         island.InteractionSuspended = false;
@@ -141,6 +172,11 @@ internal static class DynamicIslandTests
         island.SetExpanded(true);
         island.Advance(240);
         Check(island.CanInteract && sceneTimer.Enabled, "展开完成后恢复场景动画和工具交互");
+        island.SetHovered(true);
+        island.AdvanceFeedback(80);
+        Check(island.CanInteract && sceneTimer.Enabled, "展开后的悬浮反馈不锁住工具或暂停场景");
+        island.SetHovered(false);
+        island.AdvanceFeedback(160);
         using (Bitmap expanded = window.DrawSurface())
         {
             Check(expanded.Size == window.Size && expanded.Height > compactBounds.Height, "展开表面与实际窗口一致");
@@ -162,9 +198,12 @@ internal static class DynamicIslandTests
         island.Advance(240);
         island.SetExpanded(true);
         island.Advance(100);
+        island.SetHovered(true);
         window.Hide();
         Check(!island.IsAnimating && !sceneTimer.Enabled && ((Timer)Field(window, "refreshTimer")).Enabled,
             "隐藏窗口停止全部视觉动画但继续采样");
+        Check(!island.IsFeedbackAnimating && island.HoverProgress == 0 && island.PressProgress == 0,
+            "隐藏时反馈计时器停止且不残留按压或悬浮状态");
         window.Show();
         Check(island.CanInteract && sceneTimer.Enabled, "显示窗口后恢复已确定的展开状态");
         island.SetExpanded(false);

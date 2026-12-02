@@ -29,7 +29,6 @@ namespace DesktopMonitor
         // 灵动岛拥有独立的展示状态；经典贴边偏好不随模式切换丢失。
         private readonly DynamicIsland island;
         private bool autoHideEnabled;
-        private bool islandHovered;
         private int pressedIslandAction = -1;
         private ISceneAnimation sceneAnimation;
         private SceneKind currentScene = SceneKind.Beach;
@@ -422,6 +421,7 @@ namespace DesktopMonitor
                 pressedIslandAction = HitIslandAction(pointer);
                 if (pressedIslandAction >= 0)
                 {
+                    island.SetPressed(true);
                     Capture = true;
                     return;
                 }
@@ -462,6 +462,7 @@ namespace DesktopMonitor
             {
                 int action = pressedIslandAction;
                 pressedIslandAction = -1;
+                island.SetPressed(false);
                 Capture = false;
                 if (arguments.Button == MouseButtons.Left && action == HitIslandAction(pointer))
                 {
@@ -502,10 +503,9 @@ namespace DesktopMonitor
             PointF pointer = new PointF(arguments.X / InputScale, arguments.Y / InputScale);
             int hovered = edgeAutoHide.IsCollapsed || (island.Enabled && !island.CanInteract) ? -1 : quickToolBar.HitTest(GetBodyPointer(pointer));
             Cursor = hovered >= 0 || (island.Enabled && HitIslandAction(pointer) >= 0) ? Cursors.Hand : Cursors.Default;
-            if (island.Enabled && !islandHovered)
+            if (island.Enabled)
             {
-                islandHovered = true;
-                PresentIslandFrame();
+                island.SetHovered(true);
             }
             if (hoveredQuickTool != hovered)
             {
@@ -518,14 +518,25 @@ namespace DesktopMonitor
         protected override void OnMouseLeave(EventArgs arguments)
         {
             base.OnMouseLeave(arguments);
-            islandHovered = false;
             if (island != null && island.Enabled)
             {
+                island.SetHovered(false);
                 island.EvaluatePointer(Cursor.Position);
             }
             hoveredQuickTool = -1;
             quickToolTip.SetToolTip(this, null);
             RenderSurface();
+        }
+
+        /// <summary>拖出、切换窗口等导致捕获丢失时释放按压效果，避免时间缺口停留在按下状态。</summary>
+        protected override void OnMouseCaptureChanged(EventArgs arguments)
+        {
+            base.OnMouseCaptureChanged(arguments);
+            if (!Capture && island != null)
+            {
+                pressedIslandAction = -1;
+                island.SetPressed(false);
+            }
         }
 
         /// <summary>灵动岛内容居中放置，工具命中还原为经典看板坐标；过渡期禁止点击工具。</summary>
@@ -830,7 +841,7 @@ namespace DesktopMonitor
                         DrawHeaderEffect(graphics, animationClock.Elapsed.TotalSeconds);
                     }
                 }
-                return island.Draw(body, valueFont, labelFont, DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture), islandHovered);
+                return island.Draw(body, valueFont, labelFont, smallFont, DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture));
             }
             finally
             {

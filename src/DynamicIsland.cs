@@ -12,13 +12,22 @@ namespace DesktopMonitor
         // 使用逻辑像素布局；经典看板在展开面板内保留原尺寸和命中坐标。
         internal const int BodyLeft = 12;
         internal const int BodyTop = 44;
-        private const int CompactWidth = 176;
-        private const int CompactHeight = 32;
+        private const int CompactWidth = 144;
+        private const int CompactHeight = 26;
         private const double DurationMilliseconds = 240;
         private readonly Form window;
         private readonly float scale;
         private readonly Timer transitionTimer = new Timer();
         private readonly Stopwatch transitionClock = new Stopwatch();
+        // 交互反馈独立于展开状态，不因悬浮渐变锁住按钮或重启场景动画。
+        private readonly Timer feedbackTimer = new Timer();
+        private readonly Stopwatch feedbackClock = new Stopwatch();
+        private double hoverProgress;
+        private double pressProgress;
+        private double hoverStart;
+        private double pressStart;
+        private bool hoverTarget;
+        private bool pressTarget;
         private Rectangle classicBounds;
         private Rectangle workArea;
         private double transitionStart;
@@ -28,7 +37,7 @@ namespace DesktopMonitor
         private bool expanded;
         private bool pinned;
 
-        /// <summary>过渡或状态改变时请求重绘；高频计时器仅在尺寸动画期间运行。</summary>
+        /// <summary>过渡或状态改变时请求重绘；尺寸与交互反馈各自在动画结束后停止高频计时器。</summary>
         internal event EventHandler Changed;
         internal bool Enabled { get { return enabled; } }
         internal bool Expanded { get { return expanded; } }
@@ -38,6 +47,9 @@ namespace DesktopMonitor
         internal bool InteractionSuspended { get; set; }
         internal Rectangle ClassicBounds { get { return classicBounds; } }
         internal double Progress { get { return progress; } }
+        internal bool IsFeedbackAnimating { get { return feedbackTimer.Enabled; } }
+        internal double HoverProgress { get { return hoverProgress; } }
+        internal double PressProgress { get { return pressProgress; } }
         /// <summary>小工作区下整体缩放，确保最多三排工具也能完整显示和点击。</summary>
         internal float LayoutScale { get { return GetLayoutScale(workArea, classicBounds.Size, scale); } }
 
@@ -47,6 +59,8 @@ namespace DesktopMonitor
             this.scale = scale;
             transitionTimer.Interval = 16;
             transitionTimer.Tick += delegate { Advance(transitionClock.Elapsed.TotalMilliseconds); };
+            feedbackTimer.Interval = 16;
+            feedbackTimer.Tick += delegate { AdvanceFeedback(feedbackClock.Elapsed.TotalMilliseconds); };
             window.VisibleChanged += OnVisibilityChanged;
         }
 
@@ -60,6 +74,7 @@ namespace DesktopMonitor
             {
                 transitionTimer.Stop();
                 transitionClock.Reset();
+                ResetFeedback();
                 expanded = false;
                 pinned = false;
                 progress = 0;
@@ -160,6 +175,66 @@ namespace DesktopMonitor
             NotifyChanged();
         }
 
+        /// <summary>悬浮仅做轻微渐亮；重复鼠标移动不重启动画，离开时从当前亮度平滑淡出。</summary>
+        internal void SetHovered(bool value)
+        {
+            if (enabled && hoverTarget != value)
+            {
+                hoverTarget = value;
+                StartFeedback();
+            }
+        }
+
+        /// <summary>按下轻微压缩时间缺口，松开平滑回弹；不改变窗口锚点和工具命中区域。</summary>
+        internal void SetPressed(bool value)
+        {
+            if (enabled && pressTarget != value)
+            {
+                pressTarget = value;
+                StartFeedback();
+            }
+        }
+
+        private void StartFeedback()
+        {
+            hoverStart = hoverProgress;
+            pressStart = pressProgress;
+            feedbackClock.Restart();
+            if (window.Visible)
+            {
+                feedbackTimer.Start();
+            }
+            else
+            {
+                ResetFeedback();
+            }
+        }
+
+        /// <summary>悬浮在 160ms 内渐变，按下 80ms、松开 160ms；归位后停止高频刷新。</summary>
+        internal void AdvanceFeedback(double elapsedMilliseconds)
+        {
+            double hoverFraction = Math.Max(0, Math.Min(1, elapsedMilliseconds / 160));
+            double pressFraction = Math.Max(0, Math.Min(1, elapsedMilliseconds / (pressTarget ? 80 : 160)));
+            hoverProgress = hoverStart + ((hoverTarget ? 1 : 0) - hoverStart) * (1 - Math.Pow(1 - hoverFraction, 3));
+            pressProgress = pressStart + ((pressTarget ? 1 : 0) - pressStart) * (1 - Math.Pow(1 - pressFraction, 3));
+            if (hoverFraction >= 1 && pressFraction >= 1)
+            {
+                feedbackTimer.Stop();
+                feedbackClock.Stop();
+            }
+            NotifyChanged();
+        }
+
+        private void ResetFeedback()
+        {
+            feedbackTimer.Stop();
+            feedbackClock.Reset();
+            hoverProgress = 0;
+            pressProgress = 0;
+            hoverTarget = false;
+            pressTarget = false;
+        }
+
         /// <summary>窗口只覆盖当前形态，始终在工作区内，避免透明大矩形拦截其他应用的点击。</summary>
         internal static Rectangle CalculateBounds(Rectangle area, Size bodySize, float scale, double expansion)
         {
@@ -201,6 +276,7 @@ namespace DesktopMonitor
             // 隐藏时完成尺寸状态但不继续动画；监控采样仍由主窗调度。
             transitionTimer.Stop();
             transitionClock.Stop();
+            ResetFeedback();
             progress = expanded ? 1 : 0;
             RefreshPlacement();
             NotifyChanged();
@@ -215,7 +291,7 @@ namespace DesktopMonitor
         }
 
         /// <summary>按当前形态生成透明圆角表面；展开内容保持原尺寸，过渡时通过轮廓裁切显现。</summary>
-        internal Bitmap Draw(Bitmap body, Font font, Font labelFont, string timeText, bool hovered)
+        internal Bitmap Draw(Bitmap body, Font font, Font labelFont, Font clockFont, string timeText)
         {
             Bitmap surface = new Bitmap(window.Width, window.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
             using (Graphics graphics = Graphics.FromImage(surface))
@@ -227,17 +303,21 @@ namespace DesktopMonitor
                 graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                 float width = surface.Width / layoutScale;
                 float height = surface.Height / layoutScale;
-                float radius = (float)(16 + 8 * progress);
+                // 收起态的按压幅度最多左右各 1.2px、底部 0.8px，保持贴顶且不做夸张弹跳。
+                float inset = (float)(1.2 * pressProgress * (1 - progress));
+                float bottom = height - (float)(0.8 * pressProgress * (1 - progress));
+                float radius = (float)(12 + 12 * progress);
                 float diameter = Math.Min(radius * 2, Math.Min(width - 1, height - 1));
                 using (GraphicsPath outline = new GraphicsPath())
                 {
                     // 顶部平直地接到屏幕边缘，仅下方两角做圆角，形成附着式缺口。
-                    outline.AddLine(0, 0, width, 0);
-                    outline.AddLine(width, 0, width, height - diameter / 2);
-                    outline.AddArc(width - diameter - 0.5f, height - diameter - 0.5f, diameter, diameter, 0, 90);
-                    outline.AddArc(0.5f, height - diameter - 0.5f, diameter, diameter, 90, 90);
+                    outline.AddLine(inset, 0, width - inset, 0);
+                    outline.AddLine(width - inset, 0, width - inset, bottom - diameter / 2);
+                    outline.AddArc(width - inset - diameter - 0.5f, bottom - diameter - 0.5f, diameter, diameter, 0, 90);
+                    outline.AddArc(inset + 0.5f, bottom - diameter - 0.5f, diameter, diameter, 90, 90);
                     outline.CloseFigure();
-                    using (SolidBrush background = new SolidBrush(hovered ? Color.FromArgb(20, 20, 22) : Color.Black))
+                    int shade = (int)Math.Round(14 * hoverProgress + 4 * pressProgress);
+                    using (SolidBrush background = new SolidBrush(Color.FromArgb(shade, shade, shade)))
                     {
                         graphics.FillPath(background, outline);
                     }
@@ -256,7 +336,9 @@ namespace DesktopMonitor
                     }
                     else if (progress < 0.15)
                     {
-                        DrawLabel(graphics, timeText, font, Color.WhiteSmoke, new RectangleF(12, 0, width - 24, CompactHeight));
+                        int brightness = (int)Math.Round(225 + 20 * hoverProgress);
+                        DrawLabel(graphics, timeText, clockFont, Color.FromArgb(brightness, brightness, brightness),
+                            new RectangleF(12, (float)(0.6 * pressProgress), width - 24, CompactHeight));
                     }
                 }
             }
@@ -280,6 +362,9 @@ namespace DesktopMonitor
             transitionTimer.Stop();
             transitionTimer.Dispose();
             transitionClock.Stop();
+            feedbackTimer.Stop();
+            feedbackTimer.Dispose();
+            feedbackClock.Stop();
         }
     }
 }
